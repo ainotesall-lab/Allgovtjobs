@@ -219,8 +219,7 @@ var h=(location.hash||"#home").slice(1),o="";
 if(!keep&&h!="latest"){FC="all"}
 nav.innerHTML=NAV.map(function(n){return '<a href="#'+n[0]+'"'+(n[0]==h?' class="on"':'')+'>'+n[1]+'</a>'}).join("");
 if(h=="home"){
-o='<section class="hero"><h1>Find Your Dream Government Job</h1><p>Latest jobs · Admit Cards · Results · Syllabus & Previous Papers</p></section>'+
-   <div id="latest-jobs-list"></div>
+o='<section class="hero"><h1>Find Your Dream Government Job</h1><p>Latest jobs · Admit Cards · Results · Syllabus & Previous Papers</p> <div id="latest-jobs-list"></div> </section>'
 '<div class="tiles">'+[["latest","🆕","Latest Jobs"],["central","🇮🇳","Central Govt"],["telangana","📍","Telangana"],["railway","🚆","Railway"],["admit","🪪","Admit Cards"],["results","🏆","Results"],["syllabus","📚","Syllabus & Papers"]].map(function(t){return '<a class="tile" href="#'+t[0]+'"><span>'+t[1]+'</span>'+t[2]+'</a>'}).join("")+'</div>'+
 '<h2>Latest Government Jobs</h2>'+cards(JOBS.slice(0,6))+
 '<h2>Admit Cards</h2>'+items(ADMIT.slice(0,5),"Download")+

@@ -71,6 +71,68 @@ footer{margin-top:30px;background:#0a2a66;color:#c9d6f2;padding:20px 0 26px;font
 footer a{margin:0 8px;color:#fff;font-weight:600}
 </style>
 </head>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://bcqclwtkgixqmxodracl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_j2BHdRZoaJ1xYHuOOE7osQ_AfjrVQBI";
+
+const publicDB = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function loadLatestJobs() {
+  const { data, error } = await publicDB
+    .from("jobs")
+    .select("*")
+    .eq("status", "published")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Jobs loading error:", error);
+    return;
+  }
+
+  const container = document.getElementById("latest-jobs-list");
+  if (!container) return;
+
+  container.replaceChildren();
+
+  data.forEach(job => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:white;padding:15px;margin:12px 0;border-radius:10px;border:1px solid #ddd";
+
+    const title = document.createElement("h3");
+    title.textContent = job.title;
+
+    const org = document.createElement("p");
+    org.textContent = job.organization || "";
+
+    const category = document.createElement("p");
+    category.textContent = job.category || "";
+
+    const date = document.createElement("p");
+    date.textContent = "Last Date: " + (job.last_date || "Not specified");
+
+    card.append(title, org, category, date);
+
+    if (job.apply_link) {
+      const link = document.createElement("a");
+      link.href = job.apply_link;
+      link.textContent = "Apply Now";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      card.append(link);
+    }
+
+    container.append(card);
+  });
+}
+
+loadLatestJobs();
+       </script>
 <body>
 <header><div class="wrap">
 <div class="top">
@@ -158,6 +220,7 @@ if(!keep&&h!="latest"){FC="all"}
 nav.innerHTML=NAV.map(function(n){return '<a href="#'+n[0]+'"'+(n[0]==h?' class="on"':'')+'>'+n[1]+'</a>'}).join("");
 if(h=="home"){
 o='<section class="hero"><h1>Find Your Dream Government Job</h1><p>Latest jobs · Admit Cards · Results · Syllabus & Previous Papers</p></section>'+
+   <div id="latest-jobs-list"></div>
 '<div class="tiles">'+[["latest","🆕","Latest Jobs"],["central","🇮🇳","Central Govt"],["telangana","📍","Telangana"],["railway","🚆","Railway"],["admit","🪪","Admit Cards"],["results","🏆","Results"],["syllabus","📚","Syllabus & Papers"]].map(function(t){return '<a class="tile" href="#'+t[0]+'"><span>'+t[1]+'</span>'+t[2]+'</a>'}).join("")+'</div>'+
 '<h2>Latest Government Jobs</h2>'+cards(JOBS.slice(0,6))+
 '<h2>Admit Cards</h2>'+items(ADMIT.slice(0,5),"Download")+

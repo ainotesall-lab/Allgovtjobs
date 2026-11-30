@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALL GOVT JOBS - Admin Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;padding:18px;color:#172033}
+.container{max-width:750px;margin:auto}
+header{background:#123c72;color:white;padding:20px;border-radius:12px;margin-bottom:18px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 8px #0001}
+input,textarea,select{width:100%;box-sizing:border-box;padding:12px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+button{padding:11px 16px;border:0;border-radius:7px;background:#1769aa;color:white;font-size:15px;margin:4px;cursor:pointer}
+.secondary{background:#64748b}.danger{background:#c0392b}
+.job{border:1px solid #ddd;padding:12px;border-radius:8px;margin:10px 0}
+small{color:#64748b}#message{white-space:pre-wrap;color:#b42318}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h2>ALL GOVT JOBS</h2>
+<p>Admin Dashboard</p>
+</header>
+
+<div class="card" id="loginBox">
+<h3>Admin Login</h3>
+<label>Email Address</label>
+<input id="email" type="email" placeholder="Your admin email">
+<label>Password</label>
+<input id="password" type="password" placeholder="Your password">
+<button id="loginBtn">Login</button>
+<p id="message"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<div class="card">
+<h3 id="formTitle">Add New Government Job</h3>
+<form id="jobForm">
+<label>Job Title *</label>
+<input id="title" required placeholder="Example: Railway Technician Recruitment">
+<label>Organization</label>
+<input id="organization" placeholder="Example: Indian Railways">
+<label>Category</label>
+<select id="category">
+<option>Central Government</option>
+<option>Telangana Government</option>
+<option>Railway Jobs</option>
+<option>Other Government Jobs</option>
+</select>
+<label>Qualification</label>
+<input id="qualification" placeholder="Example: 10th / ITI / Degree">
+<label>Total Posts</label>
+<input id="total_posts" placeholder="Number of vacancies">
+<label>Last Date</label>
+<input id="last_date" type="date">
+<label>Apply Link</label>
+<input id="apply_link" type="url" placeholder="https://...">
+<label>Job Description</label>
+<textarea id="description" rows="4" placeholder="Job details..."></textarea>
+<button type="submit" id="saveBtn">Publish Job</button>
+<button type="button" class="secondary" id="cancelBtn">Clear Form</button>
+</form>
+<p id="formMessage"></p>
+</div>
+
+<div class="card">
+<h3>Manage Jobs</h3>
+<button id="refreshBtn" class="secondary">Refresh Jobs</button>
+<div id="jobsList">Loading jobs...</div>
+</div>
+<button id="logoutBtn" class="danger">Logout</button>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://bcqclwtkgixqmxodracl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_j2BHdRZoaJ1xYHuOOE7osQ_AfjrVQBI";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+let editingId = null;
+
+function message(text, target="message") {
+  $(target).textContent = text;
+}
+
+async function checkAdmin() {
+  const {data:{session}} = await sb.auth.getSession();
+  if (!session) return false;
+  const {data,error} = await sb.rpc("is_admin");
+  if (error || data !== true) {
+    message("This account does not have admin permission. Contact your project administrator.");
+    await sb.auth.signOut();
+    return false;
+  }
+  $("loginBox").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  message("");
+  await loadJobs();
+  return true;
+}
+
+$("loginBtn").onclick = async () => {
+  message("Signing in...");
+  const {error} = await sb.auth.signInWithPassword({
+    email:$("email").value.trim(),
+    password:$("password").value
+  });
+  if (error) { message(error.message); return; }
+  await checkAdmin();
+};
+
+async function loadJobs() {
+  $("jobsList").textContent = "Loading...";
+  const {data,error} = await sb.from("jobs")
+    .select("*").order("created_at",{ascending:false});
+  if (error) {
+    $("jobsList").textContent = error.message;
+    return;
+  }
+  $("jobsList").replaceChildren();
+  if (!data.length) {
+    $("jobsList").textContent = "No published jobs yet.";
+    return;
+  }
+  data.forEach(job => {
+    const box = document.createElement("div");
+    box.className = "job";
+    const heading = document.createElement("h3");
+    heading.textContent = job.title;
+    const details = document.createElement("p");
+    details.textContent = (job.organization || "") + " | " +
+      (job.category || "") + " | Last date: " + (job.last_date || "Not specified");
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.onclick = () => editJob(job);
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.className = "danger";
+    del.onclick = () => deleteJob(job.id);
+    box.append(heading,details,edit,del);
+    $("jobsList").append(box);
+  });
+}
+
+function editJob(job) {
+  editingId = job.id;
+  ["title","organization","category","qualification","total_posts",
+   "last_date","apply_link","description"].forEach(id => {
+    $(id).value = job[id] || "";
+  });
+  $("formTitle").textContent = "Edit Government Job";
+  $("saveBtn").textContent = "Update Job";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function clearForm() {
+  $("jobForm").reset();
+  editingId = null;
+  $("formTitle").textContent = "Add New Government Job";
+  $("saveBtn").textContent = "Publish Job";
+  message("", "formMessage");
+}
+
+$("cancelBtn").onclick = clearForm;
+$("refreshBtn").onclick = loadJobs;
+
+$("jobForm").onsubmit = async event => {
+  event.preventDefault();
+  const job = {
+    title:$("title").value.trim(),
+    organization:$("organization").value.trim(),
+    category:$("category").value,
+    qualification:$("qualification").value.trim(),
+    total_posts:$("total_posts").value.trim(),
+    last_date:$("last_date").value || null,
+    apply_link:$("apply_link").value.trim(),
+    description:$("description").value.trim(),
+    status:"published"
+  };
+  $("saveBtn").disabled = true;
+  const result = editingId
+    ? await sb.from("jobs").update(job).eq("id",editingId)
+    : await sb.from("jobs").insert(job);
+  $("saveBtn").disabled = false;
+  if (result.error) {
+    message(result.error.message,"formMessage");
+    return;
+  }
+  message("Job saved successfully!","formMessage");
+  clearForm();
+  await loadJobs();
+};
+
+async function deleteJob(id) {
+  if (!confirm("Are you sure you want to delete this job?")) return;
+  const {error} = await sb.from("jobs").delete().eq("id",id);
+  if (error) { alert(error.message); return; }
+  await loadJobs();
+}
+
+$("logoutBtn").onclick = async () => {
+  await sb.auth.signOut();
+  $("dashboard").classList.add("hidden");
+  $("loginBox").classList.remove("hidden");
+  clearForm();
+};
+
+sb.auth.onAuthStateChange((_event,session) => {
+  if (!session) {
+    $("dashboard").classList.add("hidden");
+    $("loginBox").classList.remove("hidden");
+  }
+});
+
+checkAdmin();
+</script>
+</body>
+  </html>
+  

@@ -246,5 +246,67 @@ document.getElementById("go").onclick=doSearch;
 document.getElementById("q").onkeydown=function(e){if(e.key=="Enter")doSearch()};
 window.addEventListener("hashchange",function(){view()});view();
 </script>
+ 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://bcqclwtkgixqmxodracl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_j2BHdRZoaJ1xYHuOOE7osQ_AfjrVQBI";
+
+const publicDB = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function loadLatestJobs() {
+  const { data, error } = await publicDB
+    .from("jobs")
+    .select("*")
+    .eq("status", "published")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Jobs loading error:", error);
+    return;
+  }
+
+  const container = document.getElementById("latest-jobs-list");
+  if (!container) return;
+
+  container.replaceChildren();
+
+  data.forEach(job => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "background:white;padding:15px;margin:12px 0;border-radius:10px;border:1px solid #ddd";
+
+    const title = document.createElement("h3");
+    title.textContent = job.title;
+
+    const org = document.createElement("p");
+    org.textContent = job.organization || "";
+
+    const category = document.createElement("p");
+    category.textContent = job.category || "";
+
+    const date = document.createElement("p");
+    date.textContent = "Last Date: " + (job.last_date || "Not specified");
+
+    card.append(title, org, category, date);
+
+    if (job.apply_link) {
+      const link = document.createElement("a");
+      link.href = job.apply_link;
+      link.textContent = "Apply Now";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      card.append(link);
+    }
+
+    container.append(card);
+  });
+}
+
+loadLatestJobs();
+</script>
 </body>
 </html>
